@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>과제 자동 코치 Agent</title>
+</head>
+<body>
+  <h1>과제 자동 코치 Agent</h1>
+
+  <div>
+    <label>과제 프리셋</label>
+    <select id="preset">
+      <option value="">선택하세요</option>
+      <option value="todo_api">1) Node.js Todo API 점검</option>
+      <option value="compose_net">2) Docker Compose 네트워크/포트 점검</option>
+      <option value="db_charset">3) MySQL 한글/인코딩 점검</option>
+    </select>
+  </div>
+
+  <div style="margin-top:10px;">
+    <label>질문</label><br/>
+    <textarea id="q" rows="7" cols="90" placeholder="에러 로그, 상황, 설정 일부를 붙여 넣으세요."></textarea>
+  </div>
+
+  <div style="margin-top:10px;">
+    <button id="send">전송</button>
+  </div>
+
+  <pre id="log" style="margin-top:10px; background:#f7f7f7; padding:10px; white-space:pre-wrap;"></pre>
+
+  <script>
+    const log = document.querySelector("#log");
+    const q = document.querySelector("#q");
+    const preset = document.querySelector("#preset");
+    const send = document.querySelector("#send");
+
+    function append(text) {
+      log.textContent += text + "\n";
+      log.scrollTop = log.scrollHeight;
+    }
+
+    send.addEventListener("click", async () => {
+      const preset_id = preset.value;
+      const question = q.value.trim();
+      if (!preset_id) return append("프리셋을 선택하세요.");
+      if (!question) return append("질문을 입력하세요.");
+
+      append("나: " + question);
+
+      try {
+        const res = await fetch("/api/coach", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ preset_id, question })
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return append("오류: " + (data.error || "요청 실패"));
+
+        append("Agent:\n" + (data.answer || ""));
+        if (data.next_question) append("\n다음 확인: " + data.next_question);
+        append("\n상태: " + data.status);
+        append("\n");
+      } catch (e) {
+        append("오류: 네트워크/서버 연결 실패 - " + (e.message || e));
+      }
+    });
+  </script>
+</body>
+</html>
